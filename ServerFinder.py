@@ -1,56 +1,113 @@
-from datetime import datetime, timedelta
-menu = 0
-mainLoop = True
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
-def mainMenu():
-    print("1. Show all server times")
-    print("2. Only show servers with low pop")
-    menuInput = int(input("3. Change daylight saving(CHECK ONLINE)"))
+LOW_POP_START = 1
+LOW_POP_END   = 8
 
-    if menuInput == 1:
-        for i in range (len(serverTimezones)):
-            serverTime(serverTimezones[i][0], serverTimezones[i][1], "all")
-            pass
+EFT_SERVERS = {
+    "AF - Africa": [
+        ["Africa",                   "Africa/Johannesburg"],  
+        ["AF-Nigeria",               "Africa/Lagos"],         
+    ],
+    "ASI - Asia": [
+        ["Korea",                    "Asia/Seoul"],           
+        ["Japan",                    "Asia/Tokyo"],           
+        ["Asia CENTRAL",             "Asia/Almaty"],          
+        ["Singapore",                "Asia/Singapore"],       
+        ["China",                    "Asia/Shanghai"],        
+        ["Malaysia",                 "Asia/Kuala_Lumpur"],    
+    ],
+    "EUR - Europe": [
+        ["Europe WEST",              "Europe/London"],        
+        ["Europe NORTH",             "Europe/Stockholm"],     
+        ["Europe CENTRAL",           "Europe/Berlin"],        
+        ["Europe SOUTH",             "Europe/Rome"],          
+        ["Europe EAST",              "Europe/Bucharest"],     
+    ],
+    "ME - Middle East": [
+        ["Middle East",              "Asia/Riyadh"],         
+        ["ME - Dubai",               "Asia/Dubai"],           
+    ],
+    "OCE - Oceania": [
+        ["Australia",                "Australia/Sydney"],     
+        ["New Zealand",              "Pacific/Auckland"],     
+    ],
+    "RUS - Russia": [
+        ["Russia WEST",              "Europe/Moscow"],        
+        ["Russia CENTRAL",           "Asia/Yekaterinburg"],   
+        ["Russia EAST",              "Asia/Vladivostok"],     
+    ],
+    "SAM - South America": [
+        ["South America",            "America/Sao_Paulo"],   
+        ["SA - Colombia",            "America/Bogota"],       
+        ["Mexico",                   "America/Mexico_City"],  
+    ],
+    "USA - North America": [
+        ["North America NORTH EAST", "America/New_York"],     
+        ["North America SOUTH EAST", "America/New_York"],     
+        ["North America CENTRAL",    "America/Chicago"],      
+        ["North America SOUTH",      "America/Denver"],       
+        ["North America WEST",       "America/Los_Angeles"],  
+    ],
+}
 
-    elif menuInput == 2:
-        for i in range (len(serverTimezones)):
-            serverTime(serverTimezones[i][0], serverTimezones[i][1], "selective")
+def is_low_pop(tz_name):
+    local = datetime.now(ZoneInfo(tz_name))
+    return LOW_POP_START <= local.hour < LOW_POP_END, local.strftime("%H:%M")
 
-    elif menuInput == 3:
-        print("Enter current UTC time...")
-        userUTC = input(">")
+def show_all():
+    print()
+    for region, servers in EFT_SERVERS.items():
+        print(f"── {region}")
+        for name, tz in servers:
+            low, time_str = is_low_pop(tz)
+            tag = "  💤 LOW POP" if low else ""
+            print(f"   {name:<30} {time_str}{tag}")
+        print()
 
-    else: 
-        mainMenu()
+def show_low_pop():
+    print()
+    found = False
+    for region, servers in EFT_SERVERS.items():
+        hits = []
+        for name, tz in servers:
+            low, time_str = is_low_pop(tz)
+            if low:
+                hits.append((name, time_str))
+        if hits:
+            print(f"── {region}")
+            for name, time_str in hits:
+                print(f"   {name:<30} {time_str}  💤 LOW POP")
+            print()
+            found = True
+    if not found:
+        print("  No low pop servers right now.\n")
 
+def main():
+    while True:
+        print("=" * 45)
+        print("   EFT Low Pop Checker")
+        print("=" * 45)
+        print("1. All servers + local time")
+        print("2. LOW POP servers only")
+        print("3. Quit")
 
-def serverTime(serverName, serverTimeDiff, output):
-    currentUTC = datetime.utcnow()
-    serverTime = currentUTC+(timedelta(hours = int(serverTimeDiff)))
-    serverTime = serverTime.strftime("%H:%M")
+        try:
+            choice = int(input("> "))
+        except ValueError:
+            print("Invalid input.\n")
+            continue
 
-    if output == "all":
-        print(serverName, serverTime)
+        if choice == 1:
+            show_all()
+        elif choice == 2:
+            show_low_pop()
+        elif choice == 3:
+            break
+        else:
+            print("Invalid option.\n")
 
-    if output == "selective":
-        print("Selective")
+        input("Press Enter to continue...")
+        print()
 
-
-
-serverTimezones = [["Netherlands","1"], ["London","1"], ["France", "2"], ["Switzerland","2"], ["Germany","2"], ["Poland","2"], ["Czech","2"], ["Austria","2"], ["Italy","2"], ["Spain","2"], ["Slovakia","2"], ["Sweeden","2"], ["Finland","3"], ["SaintPetersburg","3"], ["Bulgaria","3"], ["Ukraine","3"], ["Turkey","3"], ["Romania","3"], ["Israel","3"], ["Moscow","3"], ["Ekaterinburg","5"], ["WashingtonDC","-4"], ["NewYork","-4"], ["Beauharnois","-4"], ["Novosibrisk","7"], ["Montreal","-4"], ["Chicago","-5"], ["Toronto","-4"], ["Atlanta","-4"], ["Krasnoyarsk","7"], ["StLouis","-5"], ["Miami","-4"], ["Orlando","-4"], ["Dallas","-5"], ["Denver","-6"], ["Kazakhstan","6"], ["California","-7"], ["Phoenix","-7"], ["Khabarorvsk","10"], ["Vladivostok","10"], ["Vancouver","-7"], ["Seattle","-7"], ["Singapore","8"], ["Johannesburg","2"], ["SanPaulo","-3"], ["Japan","9"], ["Seoul","9"], ["HongKong","8"], ["Australia","11"]]
-
-
-#serverTime(serverTimezones[37][0], serverTimezones[37][1])
-
-
-#while mainLoop == True:
-#for i in range (len(serverTimezones)):
-#    serverTime(serverTimezones[i][0], serverTimezones[i][1])
-    
-
-
-#for i in serverTimezones
-#serverTime(serverTimeZones[i])
-
-
-mainMenu()
+main()
